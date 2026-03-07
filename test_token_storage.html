@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Token Storage</title>
+</head>
+<body>
+    <h1>Testing Token Storage After Login</h1>
+    <button onclick="testLogin()">Test Login</button>
+    <button onclick="checkStorage()">Check Storage</button>
+    <button onclick="testAuthenticatedRequest()">Test Authenticated Request</button>
+    <div id="result"></div>
+    
+    <script>
+        async function testLogin() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing login...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'TestPassword123!'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Store tokens like the frontend does
+                    localStorage.setItem('accessToken', data.access_token);
+                    localStorage.setItem('refreshToken', data.refresh_token);
+                    
+                    resultDiv.innerHTML = `
+                        <h2 style="color: green;">✓ LOGIN SUCCESSFUL!</h2>
+                        <p>Tokens stored in localStorage</p>
+                        <p><strong>Access Token:</strong> ${data.access_token.substring(0, 50)}...</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h2 style="color: red;">✗ LOGIN FAILED</h2>
+                        <p>${JSON.stringify(data)}</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h2 style="color: red;">✗ ERROR</h2>
+                    <p>${error.message}</p>
+                `;
+            }
+        }
+        
+        function checkStorage() {
+            const resultDiv = document.getElementById('result');
+            const accessToken = localStorage.getItem('accessToken');
+            const refreshToken = localStorage.getItem('refreshToken');
+            
+            resultDiv.innerHTML = `
+                <h2>Storage Check</h2>
+                <p><strong>Access Token:</strong> ${accessToken ? accessToken.substring(0, 50) + '...' : 'NOT FOUND'}</p>
+                <p><strong>Refresh Token:</strong> ${refreshToken ? refreshToken.substring(0, 50) + '...' : 'NOT FOUND'}</p>
+            `;
+        }
+        
+        async function testAuthenticatedRequest() {
+            const resultDiv = document.getElementById('result');
+            const accessToken = localStorage.getItem('accessToken');
+            
+            if (!accessToken) {
+                resultDiv.innerHTML = '<p style="color: red;">No access token found! Login first.</p>';
+                return;
+            }
+            
+            resultDiv.innerHTML = 'Testing authenticated request...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/v1/patients', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`,
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <h2 style="color: green;">✓ AUTHENTICATED REQUEST SUCCESSFUL!</h2>
+                        <p><strong>Status:</strong> ${response.status}</p>
+                        <p><strong>Data:</strong> ${JSON.stringify(data, null, 2)}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h2 style="color: red;">✗ AUTHENTICATED REQUEST FAILED</h2>
+                        <p><strong>Status:</strong> ${response.status}</p>
+                        <p><strong>Error:</strong> ${JSON.stringify(data)}</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h2 style="color: red;">✗ ERROR</h2>
+                    <p>${error.message}</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Login - Depression Analysis CRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.secondary {
+            background: #2196F3;
+        }
+        button.secondary:hover {
+            background: #0b7dda;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .test-credentials {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .test-credentials h3 {
+            margin-top: 0;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Test Login & Registration</h1>
+        
+        <div class="info">
+            <strong>✅ Login Fixed!</strong><br>
+            The API URL has been corrected. Both registration and login should now work properly.
+        </div>
+
+        <div class="test-credentials">
+            <h3>Test Credentials</h3>
+            <p><strong>Email:</strong> testuser@example.com</p>
+            <p><strong>Password:</strong> TestPass123!</p>
+            <p><strong>Role:</strong> doctor</p>
+        </div>
+
+        <h2>Register New User</h2>
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="regEmail">Email:</label>
+                <input type="email" id="regEmail" required>
+            </div>
+            <div class="form-group">
+                <label for="regPassword">Password (min 8 characters):</label>
+                <input type="password" id="regPassword" required minlength="8">
+            </div>
+            <div class="form-group">
+                <label for="regFirstName">First Name:</label>
+                <input type="text" id="regFirstName" required>
+            </div>
+            <div class="form-group">
+                <label for="regLastName">Last Name:</label>
+                <input type="text" id="regLastName" required>
+            </div>
+            <div class="form-group">
+                <label for="regRole">Role (lowercase!):</label>
+                <select id="regRole" required>
+                    <option value="doctor">doctor</option>
+                    <option value="researcher">researcher</option>
+                    <option value="admin">admin</option>
+                </select>
+            </div>
+            <button type="submit">Register</button>
+        </form>
+
+        <div id="registerResult" class="result"></div>
+
+        <hr style="margin: 30px 0;">
+
+        <h2>Login</h2>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="loginEmail">Email:</label>
+                <input type="email" id="loginEmail" value="testuser@example.com">
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Password:</label>
+                <input type="password" id="loginPassword" value="TestPass123!">
+            </div>
+            <button type="submit">Login</button>
+            <button type="button" class="secondary" onclick="openCRM()">Open CRM</button>
+        </form>
+
+        <div id="loginResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api/v1';
+
+        // Register form handler
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('registerResult');
+            resultDiv.style.display = 'none';
+            
+            const data = {
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPassword').value,
+                first_name: document.getElementById('regFirstName').value,
+                last_name: document.getElementById('regLastName').value,
+                role: document.getElementById('regRole').value
+            };
+            
+            try {
+                console.log('Registering user:', data.email);
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <strong>✅ Registration Successful!</strong><br>
+                        User ID: ${result.id}<br>
+                        Email: ${result.email}<br>
+                        Name: ${result.first_name} ${result.last_name}<br>
+                        Role: ${result.role}<br><br>
+                        <em>You can now login with these credentials.</em>
+                    `;
+                    
+                    // Auto-fill login form
+                    document.getElementById('loginEmail').value = data.email;
+                    document.getElementById('loginPassword').value = data.password;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <strong>❌ Registration Failed</strong><br>
+                        ${result.detail || JSON.stringify(result)}
+                    `;
+                }
+                
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <strong>❌ Network Error</strong><br>
+                    ${error.message}<br><br>
+                    Make sure the backend is running on port 8000.
+                `;
+                resultDiv.style.display = 'block';
+            }
+        });
+
+        // Login form handler
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.style.display = 'none';
+            
+            const data = {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value
+            };
+            
+            try {
+                console.log('Logging in:', data.email);
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <strong>✅ Login Successful!</strong><br>
+                        User: ${result.user.first_name} ${result.user.last_name}<br>
+                        Email: ${result.user.email}<br>
+                        Role: ${result.user.role}<br>
+                        Session ID: ${result.session_id}<br><br>
+                        <strong>Access Token:</strong><br>
+                        <pre>${result.access_token.substring(0, 50)}...</pre>
+                        <br>
+                        <em>Token stored in localStorage. You can now use the CRM!</em>
+                    `;
+                    
+                    // Store tokens
+                    localStorage.setItem('accessToken', result.access_token);
+                    localStorage.setItem('refreshToken', result.refresh_token);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    
+                    console.log('Tokens stored successfully');
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <strong>❌ Login Failed</strong><br>
+                        ${result.detail || JSON.stringify(result)}
+                    `;
+                }
+                
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <strong>❌ Network Error</strong><br>
+                    ${error.message}<br><br>
+                    Make sure the backend is running on port 8000.
+                `;
+                resultDiv.style.display = 'block';
+            }
+        });
+
+        function openCRM() {
+            window.open('http://localhost:3000', '_blank');
+        }
+    </script>
+</body>
+</html>

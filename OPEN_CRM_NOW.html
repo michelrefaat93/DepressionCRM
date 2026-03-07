@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Open Depression CRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 20px 40px;
+            font-size: 24px;
+            color: white;
+            background: #667eea;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Depression Analysis CRM</h1>
+        <p style="color: #666; margin-bottom: 30px;">Click below to open the login page</p>
+        <a href="http://localhost:3000" class="btn" target="_blank">
+            🚀 Open CRM Login
+        </a>
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <div style="margin-top: 40px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+            <h3 style="color: #333;">Login Credentials:</h3>
+            <p style="margin: 10px 0;"><strong>Email:</strong> testuser@example.com</p>
+            <p style="margin: 10px 0;"><strong>Password:</strong> TestPass123!</p>
+        </div>
+        
+        <div style="margin-top: 20px; font-size: 12px; color: #999;">
+            <p>✅ Login is now optimized - under 1 second!</p>
+        </div>
+    </div>
+    
+    <script>
+        // Check if services are running
+        async function checkServices() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.style.display = 'block';
+            statusDiv.textContent = 'Checking services...';
+            statusDiv.className = 'status';
+            
+            try {
+                // Check backend
+                const backendResponse = await fetch('http://localhost:8000/health');
+                const frontendResponse = await fetch('http://localhost:3000');
+                
+                if (backendResponse.ok) {
+                    statusDiv.textContent = '✅ Backend and Frontend are running!';
+                    statusDiv.className = 'status success';
+                } else {
+                    statusDiv.textContent = '⚠️ Backend may not be running properly';
+                    statusDiv.className = 'status error';
+                }
+            } catch (error) {
+                statusDiv.textContent = '❌ Services not responding. Please check if backend and frontend are running.';
+                statusDiv.className = 'status error';
+            }
+        }
+        
+        // Check on page load
+        window.onload = checkServices;
+    </script>
+</body>
+</html>

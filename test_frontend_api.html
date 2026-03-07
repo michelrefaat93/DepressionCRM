@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frontend API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>Frontend API Test</h1>
+    <p>This test simulates what the frontend sees when loading patients.</p>
+    
+    <button onclick="testAPI()">Test API</button>
+    <button onclick="testWithCamelCase()">Test with CamelCase Conversion</button>
+    
+    <div id="results"></div>
+
+    <script>
+        async function testAPI() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Testing API...</h2>';
+            
+            try {
+                // Step 1: Login
+                resultsDiv.innerHTML += '<h3>Step 1: Login</h3>';
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'testuser@example.com',
+                        password: 'TestPass123!'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.access_token;
+                resultsDiv.innerHTML += '<p class="success">✅ Login successful</p>';
+                
+                // Step 2: Fetch patients (raw API response)
+                resultsDiv.innerHTML += '<h3>Step 2: Raw API Response</h3>';
+                const patientsResponse = await fetch('http://localhost:8000/api/v1/patients/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const rawData = await patientsResponse.json();
+                resultsDiv.innerHTML += '<p>Raw API response:</p>';
+                resultsDiv.innerHTML += '<pre>' + JSON.stringify(rawData, null, 2) + '</pre>';
+                
+                // Step 3: Check patient data
+                resultsDiv.innerHTML += '<h3>Step 3: Patient Data Analysis</h3>';
+                const patients = rawData.patients;
+                
+                if (!patients || patients.length === 0) {
+                    resultsDiv.innerHTML += '<p class="error">❌ No patients found!</p>';
+                } else {
+                    resultsDiv.innerHTML += `<p class="success">✅ Found ${patients.length} patients</p>`;
+                    
+                    patients.forEach((patient, index) => {
+                        resultsDiv.innerHTML += `
+                            <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0;">
+                                <strong>Patient ${index + 1}:</strong><br>
+                                full_name (snake_case): "${patient.full_name}"<br>
+                                fullName (camelCase): "${patient.fullName}"<br>
+                                age: ${patient.age}<br>
+                                Has name: ${patient.full_name ? '✅ Yes' : '❌ No'}
+                            </div>
+                        `;
+                    });
+                }
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<p class="error">❌ Error: ${error.message}</p>`;
+                console.error('Test error:', error);
+            }
+        }
+        
+        function toCamelCase(obj) {
+            if (Array.isArray(obj)) {
+                return obj.map(toCamelCase);
+            } else if (obj !== null && typeof obj === 'object') {
+                return Object.keys(obj).reduce((result, key) => {
+                    const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+                    result[camelKey] = toCamelCase(obj[key]);
+                    return result;
+                }, {});
+            }
+            return obj;
+        }
+        
+        async function testWithCamelCase() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Testing with CamelCase Conversion...</h2>';
+            
+            try {
+                // Login
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'testuser@example.com',
+                        password: 'TestPass123!'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.access_token;
+                
+                // Fetch patients
+                const patientsResponse = await fetch('http://localhost:8000/api/v1/patients/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const rawData = await patientsResponse.json();
+                const camelCasedData = toCamelCase(rawData);
+                
+                resultsDiv.innerHTML += '<h3>After CamelCase Conversion:</h3>';
+                resultsDiv.innerHTML += '<pre>' + JSON.stringify(camelCasedData, null, 2) + '</pre>';
+                
+                resultsDiv.innerHTML += '<h3>Patient Names:</h3>';
+                camelCasedData.patients.forEach((patient, index) => {
+                    resultsDiv.innerHTML += `
+                        <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0;">
+                            <strong>Patient ${index + 1}:</strong><br>
+                            fullName: "${patient.fullName}"<br>
+                            age: ${patient.age}<br>
+                            Status: ${patient.fullName ? '✅ Has name' : '❌ No name'}
+                        </div>
+                    `;
+                });
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<p class="error">❌ Error: ${error.message}</p>`;
+                console.error('Test error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

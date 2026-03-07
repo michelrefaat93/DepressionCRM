@@ -1,0 +1,61 @@
+version: '3.8'
+
+# Docker Compose override for horizontal scaling
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.scale.yml up --scale backend=3
+
+services:
+  # Load Balancer for scaled backend instances
+  load-balancer:
+    image: nginx:alpine
+    container_name: depression-crm-load-balancer
+    volumes:
+      - ./docker/nginx/load-balancer.conf:/etc/nginx/nginx.conf
+    ports:
+      - "8080:80"
+    networks:
+      - depression-crm-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backend API - configured for scaling
+  backend:
+    # Remove container_name to allow multiple instances
+    container_name: null
+    ports:
+      - "8000-8010:8000"  # Port range for multiple instances
+    deploy:
+      replicas: 3  # Default number of replicas
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 60s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: pause
+        monitor: 60s
+        order: stop-first
+
+networks:
+  depression-crm-network:
+    driver: bridge

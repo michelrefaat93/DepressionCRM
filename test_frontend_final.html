@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Final Patient Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .patient { 
+            border: 1px solid #ddd; 
+            padding: 10px; 
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #results {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Final Patient Display Test</h1>
+    <p>This test will verify that patient names are displayed correctly in the frontend.</p>
+    
+    <button onclick="runTest()">Run Test</button>
+    
+    <div id="results"></div>
+
+    <script>
+        async function runTest() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>Running test...</p>';
+            
+            try {
+                // Step 1: Login
+                resultsDiv.innerHTML += '<h3>Step 1: Logging in...</h3>';
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'testuser@example.com',
+                        password: 'TestPass123!'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error('Login failed: ' + loginResponse.status);
+                }
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.access_token;
+                resultsDiv.innerHTML += '<p class="success">✅ Login successful!</p>';
+                
+                // Step 2: Fetch patients
+                resultsDiv.innerHTML += '<h3>Step 2: Fetching patients...</h3>';
+                const patientsResponse = await fetch('http://localhost:8000/api/v1/patients/', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!patientsResponse.ok) {
+                    throw new Error('Failed to fetch patients: ' + patientsResponse.status);
+                }
+                
+                const patientsData = await patientsResponse.json();
+                const patients = patientsData.patients;
+                
+                resultsDiv.innerHTML += `<p class="success">✅ Retrieved ${patients.length} patients</p>`;
+                
+                // Step 3: Display patients
+                resultsDiv.innerHTML += '<h3>Step 3: Patient List:</h3>';
+                
+                if (patients.length === 0) {
+                    resultsDiv.innerHTML += '<p class="error">❌ No patients found!</p>';
+                } else {
+                    patients.forEach((patient, index) => {
+                        const hasName = patient.fullName && patient.fullName.trim() !== '';
+                        const nameStatus = hasName ? '✅' : '❌';
+                        const nameDisplay = hasName ? patient.fullName : '(EMPTY NAME)';
+                        
+                        resultsDiv.innerHTML += `
+                            <div class="patient">
+                                <strong>${nameStatus} Patient ${index + 1}: ${nameDisplay}</strong><br>
+                                Age: ${patient.age}<br>
+                                DOB: ${patient.dateOfBirth || 'N/A'}<br>
+                                Status: ${patient.maritalStatus} / ${patient.employmentStatus}
+                            </div>
+                        `;
+                    });
+                    
+                    // Check if all patients have names
+                    const allHaveNames = patients.every(p => p.fullName && p.fullName.trim() !== '');
+                    if (allHaveNames) {
+                        resultsDiv.innerHTML += '<h2 class="success">✅ SUCCESS! All patients have names!</h2>';
+                        resultsDiv.innerHTML += '<p>You can now use the Text Analysis and Voice Analysis pages.</p>';
+                    } else {
+                        resultsDiv.innerHTML += '<h2 class="error">❌ PROBLEM: Some patients have empty names</h2>';
+                    }
+                }
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<p class="error">❌ Error: ${error.message}</p>`;
+                console.error('Test error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dropdown Simulation Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Patient Dropdown Simulation</h1>
+    <p>This simulates exactly what the Text/Voice Analysis pages do.</p>
+    
+    <button onclick="loadPatients()">Load Patients</button>
+    
+    <div id="status"></div>
+    
+    <h3>Patient Dropdown:</h3>
+    <select id="patientDropdown" size="10">
+        <option value="">Loading...</option>
+    </select>
+    
+    <div id="details"></div>
+
+    <script>
+        // Exact copy of frontend's toCamelCase function
+        function toCamelCase(obj) {
+            if (Array.isArray(obj)) {
+                return obj.map(toCamelCase);
+            } else if (obj !== null && typeof obj === 'object') {
+                return Object.keys(obj).reduce((result, key) => {
+                    const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+                    result[camelKey] = toCamelCase(obj[key]);
+                    return result;
+                }, {});
+            }
+            return obj;
+        }
+        
+        async function loadPatients() {
+            const statusDiv = document.getElementById('status');
+            const dropdown = document.getElementById('patientDropdown');
+            const detailsDiv = document.getElementById('details');
+            
+            try {
+                statusDiv.innerHTML = '<p>Logging in...</p>';
+                
+                // Login
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'testuser@example.com',
+                        password: 'TestPass123!'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error('Login failed');
+                }
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.access_token;
+                
+                statusDiv.innerHTML = '<p class="success">✅ Logged in</p>';
+                statusDiv.innerHTML += '<p>Fetching patients...</p>';
+                
+                // Fetch patients (exactly like frontend does)
+                const response = await fetch('http://localhost:8000/api/v1/patients?page=1&page_size=1000', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error('Failed to fetch patients');
+                }
+                
+                const rawData = await response.json();
+                console.log('Raw API response:', rawData);
+                
+                // Convert to camelCase (exactly like frontend does)
+                const camelCasedData = toCamelCase(rawData);
+                console.log('CamelCased response:', camelCasedData);
+                
+                const patients = camelCasedData.patients || [];
+                
+                statusDiv.innerHTML += `<p class="success">✅ Received ${patients.length} patients</p>`;
+                
+                // Clear dropdown
+                dropdown.innerHTML = '';
+                
+                if (patients.length === 0) {
+                    dropdown.innerHTML = '<option value="">No patients found</option>';
+                    statusDiv.innerHTML += '<p class="error">❌ No patients in response!</p>';
+                } else {
+                    // Add patients to dropdown (exactly like frontend does)
+                    patients.forEach(patient => {
+                        const option = document.createElement('option');
+                        option.value = patient.id;
+                        option.textContent = `${patient.fullName} (Age: ${patient.age})`;
+                        dropdown.appendChild(option);
+                        
+                        console.log(`Added patient: ${patient.fullName} (${patient.age})`);
+                    });
+                    
+                    statusDiv.innerHTML += '<p class="success">✅ Dropdown populated!</p>';
+                }
+                
+                // Show details
+                detailsDiv.innerHTML = '<h3>Patient Details:</h3>';
+                patients.forEach((patient, index) => {
+                    detailsDiv.innerHTML += `
+                        <div style="border: 1px solid #ddd; padding: 10px; margin: 5px 0;">
+                            <strong>${index + 1}. ${patient.fullName || '(NO NAME)'}</strong><br>
+                            Age: ${patient.age}<br>
+                            ID: ${patient.id}<br>
+                            Status: ${patient.maritalStatus} / ${patient.employmentStatus}
+                        </div>
+                    `;
+                });
+                
+            } catch (error) {
+                statusDiv.innerHTML += `<p class="error">❌ Error: ${error.message}</p>`;
+                console.error('Error:', error);
+                dropdown.innerHTML = '<option value="">Error loading patients</option>';
+            }
+        }
+        
+        // Auto-load on page load
+        window.addEventListener('load', loadPatients);
+    </script>
+</body>
+</html>
